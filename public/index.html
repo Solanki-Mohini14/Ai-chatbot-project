@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Complaint Support</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f5f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .chat-container {
+      width: 440px;
+      max-width: 95vw;
+      height: 620px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      background: #0f4c81;
+      color: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-title {
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .ticket-badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 10px;
+      max-width: 82%;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      font-size: 14px;
+    }
+    .user {
+      background: #0f4c81;
+      color: #ffffff;
+      align-self: flex-end;
+    }
+    .bot {
+      background: #e9eef5;
+      color: #111827;
+      align-self: flex-start;
+    }
+    .input-area {
+      display: flex;
+      border-top: 1px solid #e5e7eb;
+      padding: 10px;
+      gap: 8px;
+      background: #fafafa;
+    }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    button {
+      padding: 10px 16px;
+      background: #0f4c81;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="header">
+      <div class="header-title">Customer Complaint Desk</div>
+      <div class="ticket-badge" id="ticket-badge">New Ticket</div>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="msg bot">Hello! Welcome to Customer Complaint Support. Please share your issue along with any Order ID or details, and I will log a ticket for you.</div>
+    </div>
+
+    <form class="input-area" id="chat-form">
+      <input type="text" id="message-input" placeholder="Describe your complaint..." required />
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('message-input');
+    const sendBtn = document.getElementById('send-btn');
+    const messages = document.getElementById('messages');
+    const ticketBadge = document.getElementById('ticket-badge');
+
+    let currentTicketId = null;
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, 'user');
+      input.value = '';
+      input.disabled = true;
+      sendBtn.disabled = true;
+      const loadingMsg = addMessage('Thinking & logging complaint...', 'bot');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            ticketId: currentTicketId
+          })
+        });
+
+        const data = await res.json();
+
+        if (data.ticketId) {
+          currentTicketId = data.ticketId;
+          ticketBadge.textContent = data.ticketId;
+        }
+
+        loadingMsg.textContent = data.reply || data.error || 'No response received.';
+      } catch (err) {
+        loadingMsg.textContent = 'Error connecting to server. Please check your connection or server status.';
+      } finally {
+        input.disabled = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
